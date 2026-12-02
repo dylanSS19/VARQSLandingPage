@@ -3,11 +3,8 @@ import SectionHeading from '../ui/SectionHeading'
 
 export default function AboutUs() {
   return (
-    <section
-      id="nosotros"
-      className="scroll-mt-20 bg-white px-6 py-16 sm:px-10 lg:px-12 lg:py-24"
-    >
-      <div className="mx-auto grid max-w-7xl items-center gap-10 md:grid-cols-2 md:gap-16 lg:gap-24">
+    <section id="nosotros" className="scroll-mt-20 bg-white py-16 lg:py-24">
+      <div className="varqs-container grid items-center gap-10 md:grid-cols-2 md:gap-12 lg:gap-16 xl:gap-20 2xl:gap-28">
         <img
           src={ABOUT_IMAGE.src}
           width={ABOUT_IMAGE.width}
@@ -15,10 +12,10 @@ export default function AboutUs() {
           alt={ABOUT_IMAGE.alt}
           loading="lazy"
           decoding="async"
-          className="aspect-square w-full rounded-sm object-cover"
+          className="aspect-square w-full rounded-sm object-cover md:aspect-[4/3] xl:aspect-[16/11] xl:max-h-[75svh]"
         />
 
-        <div className="max-w-xl">
+        <div className="max-w-3xl">
           <p className="mb-5 text-xs font-semibold uppercase tracking-widest text-varqs-navy">
             Sobre el estudio
           </p>
@@ -30,7 +27,7 @@ export default function AboutUs() {
             Quiénes somos
           </SectionHeading>
 
-          <p className="text-sm leading-7 text-varqs-navy/85">
+          <p className="text-sm leading-7 text-varqs-navy/85 md:text-base md:leading-8 xl:text-lg">
             Somos Antonio y Gabriel, dos Arquitectos graduados de la Universidad
             de Costa Rica. Nos especializamos en diseño residencial desde cero
             para viviendas entre 50&nbsp;m² y 400&nbsp;m², con propuestas
@@ -46,10 +43,12 @@ export default function AboutUs() {
                 key={id}
                 className="origin-left cursor-default border-l-4 border-varqs-mint pl-5 transition-transform duration-300 ease-out hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100"
               >
-                <h3 className="mb-1 text-sm font-bold text-varqs-navy">
+                <h3 className="mb-1 text-sm font-bold text-varqs-navy md:text-base">
                   {title}
                 </h3>
-                <p className="text-sm leading-6 text-varqs-navy/75">{text}</p>
+                <p className="text-sm leading-6 text-varqs-navy/75 md:text-base">
+                  {text}
+                </p>
               </li>
             ))}
           </ul>

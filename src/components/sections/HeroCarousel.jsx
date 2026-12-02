@@ -130,18 +130,18 @@ export default function HeroCarousel() {
       <div
         onClick={handleBackgroundClick}
         role="presentation"
-        className="relative z-10 mx-auto flex h-full max-w-7xl flex-col px-6 sm:px-10 lg:px-12"
+        className="varqs-container relative z-10 flex h-full flex-col"
       >
         <div className="flex flex-1 flex-col justify-center py-12">
           <p className="mb-6 text-xs font-semibold uppercase tracking-widest text-varqs-mint">
             VARQS Studio / Arquitectura
           </p>
 
-          <h1 className="max-w-4xl text-balance text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl">
+          <h1 className="max-w-5xl text-balance text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl 2xl:text-7xl">
             CONSULTORÍA EN ARQUITECTURA
           </h1>
 
-          <p className="mt-8 max-w-md text-base leading-relaxed text-white/90 sm:text-lg">
+          <p className="mt-8 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg 2xl:text-xl">
             VARQS Studio acompaña cada decisión desde la idea inicial hasta la
             preparación técnica del proyecto
           </p>

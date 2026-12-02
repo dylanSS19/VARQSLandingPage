@@ -32,10 +32,7 @@ export default function Navbar() {
       ref={headerRef}
       className="sticky top-0 z-50 border-b border-white/10 bg-varqs-navy"
     >
-      <nav
-        aria-label="Principal"
-        className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12"
-      >
+      <nav aria-label="Principal" className="varqs-container">
         <div className="flex h-18 items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr]">
           <a
             href="#inicio"
@@ -52,7 +49,7 @@ export default function Navbar() {
             />
           </a>
 
-          <ul className="hidden items-center gap-9 md:flex">
+          <ul className="hidden items-center gap-8 md:flex xl:gap-12">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
                 <a

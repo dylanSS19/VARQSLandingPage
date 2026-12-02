@@ -131,9 +131,9 @@ export default function Footer() {
   return (
     <footer
       ref={footerRef}
-      className="relative z-0 overflow-hidden bg-varqs-navy px-6 pb-8 pt-16 text-white sm:px-10 lg:px-12 [@media(min-height:600px)]:sticky [@media(min-height:600px)]:bottom-0"
+      className="relative z-0 overflow-hidden bg-varqs-navy pb-8 pt-16 text-white [@media(min-height:600px)]:sticky [@media(min-height:600px)]:bottom-0"
     >
-      <div ref={contentRef} className="mx-auto max-w-7xl will-change-transform">
+      <div ref={contentRef} className="varqs-container will-change-transform">
         <div className="grid gap-12 md:grid-cols-[2fr_1fr_1fr]">
           <div>
             <a

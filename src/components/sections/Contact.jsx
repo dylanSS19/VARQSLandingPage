@@ -70,9 +70,9 @@ export default function Contact() {
   return (
     <section
       id="contacto"
-      className="scroll-mt-20 bg-neutral-100 px-6 py-16 sm:px-10 lg:px-12 lg:py-24"
+      className="scroll-mt-20 bg-neutral-100 py-16 lg:py-24"
     >
-      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[5fr_7fr] lg:gap-16">
+      <div className="varqs-container grid gap-12 lg:grid-cols-[5fr_7fr] lg:gap-16 xl:gap-20 2xl:gap-24">
         <div>
           <p className="mb-5 text-xs font-semibold uppercase tracking-widest text-varqs-navy">
             Inicia tu proyecto
@@ -89,12 +89,14 @@ export default function Contact() {
             {CONTACT_HIGHLIGHTS.map(({ id, title, text }) => (
               <li
                 key={id}
-                className="relative bg-varqs-mint p-6 shadow-sm transition-transform duration-300 ease-out hover:z-10 hover:scale-[1.03] motion-reduce:transition-none motion-reduce:hover:scale-100"
+                className="relative bg-varqs-mint p-6 shadow-sm transition-transform duration-300 ease-out hover:z-10 hover:scale-[1.03] motion-reduce:transition-none motion-reduce:hover:scale-100 xl:p-7"
               >
                 <h3 className="mb-3 text-base font-bold text-varqs-navy">
                   {title}
                 </h3>
-                <p className="text-sm leading-6 text-varqs-navy/90">{text}</p>
+                <p className="text-sm leading-6 text-varqs-navy/90 xl:text-base">
+                  {text}
+                </p>
               </li>
             ))}
           </ul>

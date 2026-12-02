@@ -10,6 +10,12 @@
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
 }
 
+@utility varqs-container {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4.5vw, 5.5rem);
+}
+
 @layer base {
   @media (prefers-reduced-motion: no-preference) {
     html {
@@ -22,6 +28,7 @@
   }
 
   body {
+    overflow-x: clip;
     @apply bg-white font-sans font-normal text-varqs-navy;
   }
 }

@@ -110,7 +110,7 @@ export default function IntroScreen({ onFinish }) {
         }}
       />
 
-      <div className="relative mx-auto flex h-18 max-w-7xl items-center justify-between px-6 sm:px-10 lg:px-12">
+      <div className="varqs-container relative flex h-18 items-center justify-between">
         <img
           ref={logoRef}
           src={BRAND.logo.src}

@@ -28,11 +28,8 @@ export default function Projects() {
   }
 
   return (
-    <section
-      id="proyectos"
-      className="scroll-mt-20 bg-white px-6 py-16 sm:px-10 lg:px-12 lg:py-24"
-    >
-      <div className="mx-auto max-w-7xl">
+    <section id="proyectos" className="scroll-mt-20 bg-white py-16 lg:py-24">
+      <div className="varqs-container">
         <header className="mb-12 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <SectionHeading
             underlineColor="navy"
@@ -41,14 +38,14 @@ export default function Projects() {
             Proyectos
           </SectionHeading>
 
-          <p className="max-w-xs text-sm leading-6 text-varqs-navy/80">
+          <p className="max-w-md text-sm leading-6 text-varqs-navy/80 xl:text-base">
             Preparamos planos base, presentaciones y criterios de diseño para
             validar la dirección del proyecto.
           </p>
         </header>
 
         <div
-          className="relative [--item:88%] md:[--item:64%]"
+          className="relative [--item:88%] md:[--item:64%] xl:[--item:56%] 2xl:[--item:48%]"
           {...swipeHandlers}
         >
           <div className="overflow-hidden">
