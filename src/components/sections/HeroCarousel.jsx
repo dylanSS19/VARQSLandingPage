@@ -1,46 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Casa1 from '../assets/CASA UVITA EXTERNA.png'
-import Casa2 from '../assets/CASA_UVITA.jpg'
-import Casa3 from '../assets/OASIS_SERENO.jpg'
-
-const slides = [
-  { id: 1, src: Casa1, caption: 'Casa Uvita Externa / Concepto' },
-  { id: 2, src: Casa2, caption: 'Casa Uvita / Concepto' },
-  { id: 3, src: Casa3, caption: 'Oasis Sereno / Concepto' },
-]
+import { HERO_SLIDES } from '../../data/site'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
+import { useSwipe } from '../../hooks/useSwipe'
+import { pad } from '../../utils/format'
+import { ChevronIcon } from '../ui/Icons'
 
 const INTERVAL_MS = 6000
-
-const pad = (number) => String(number).padStart(2, '0')
-
-// The custom cursor and click-to-navigate only apply to mouse-like devices
-const hasFinePointer = () =>
-  window.matchMedia('(hover: hover) and (pointer: fine)').matches
-
-function Chevron({ direction }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="size-4"
-    >
-      <path d={direction === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
-    </svg>
-  )
-}
 
 export default function HeroCarousel() {
   const [current, setCurrent] = useState(0)
   const [paused, setPaused] = useState(false)
   const [cursor, setCursor] = useState({ side: 'right', visible: false })
-  const touchStartX = useRef(null)
   const cursorRef = useRef(null)
-  const total = slides.length
+  const total = HERO_SLIDES.length
+
+  const hasFinePointer = useMediaQuery('(hover: hover) and (pointer: fine)')
+  const reduceMotion = useReducedMotion()
 
   const next = useCallback(() => setCurrent((i) => (i + 1) % total), [total])
   const prev = useCallback(
@@ -48,33 +24,22 @@ export default function HeroCarousel() {
     [total],
   )
 
+  // Rotación automática respetando pausa y prefers-reduced-motion
   useEffect(() => {
-    if (paused) return undefined
-    const reduceMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches
-    if (reduceMotion) return undefined
-    const id = setInterval(next, INTERVAL_MS)
-    return () => clearInterval(id)
-  }, [paused, next, current])
+    if (paused || reduceMotion) return undefined
+    const id = setTimeout(next, INTERVAL_MS)
+    return () => clearTimeout(id)
+  }, [paused, reduceMotion, next, current])
 
-  const handleTouchStart = (event) => {
-    touchStartX.current = event.touches[0].clientX
-  }
+  const swipeHandlers = useSwipe({
+    onSwipeLeft: next,
+    onSwipeRight: prev,
+  })
 
-  const handleTouchEnd = (event) => {
-    if (touchStartX.current === null) return
-    const diff = event.changedTouches[0].clientX - touchStartX.current
-    touchStartX.current = null
-    if (Math.abs(diff) < 50) return
-    if (diff < 0) next()
-    else prev()
-  }
-
-  // The cursor follows the mouse and points left or right depending on
-  // which half of the hero it is over. It hides over links and buttons.
+  // El cursor personalizado sigue al puntero en dispositivos de escritorio
+  // y se oculta sobre enlaces y botones interactivos
   const handleMouseMove = (event) => {
-    if (!hasFinePointer()) return
+    if (!hasFinePointer) return
 
     const rect = event.currentTarget.getBoundingClientRect()
     const x = event.clientX - rect.left
@@ -101,9 +66,15 @@ export default function HeroCarousel() {
     )
   }
 
-  // Click on the left half goes back, on the right half goes forward
-  const handleClick = (event) => {
-    if (!hasFinePointer()) return
+  const handleBlur = (event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      setPaused(false)
+    }
+  }
+
+  // Clic en mitad izquierda retrocede, mitad derecha avanza
+  const handleBackgroundClick = (event) => {
+    if (!hasFinePointer) return
     if (event.target.closest('a, button')) return
 
     const rect = event.currentTarget.getBoundingClientRect()
@@ -111,40 +82,59 @@ export default function HeroCarousel() {
     else next()
   }
 
+  const showCustomCursor = hasFinePointer && cursor.visible
+
   return (
     <section
       id="inicio"
       aria-roledescription="carousel"
       aria-label="Proyectos destacados"
-      className="relative h-[calc(100svh-4.5rem)] min-h-150 w-full cursor-none select-none overflow-hidden bg-varqs-navy text-white [&_a]:cursor-pointer [&_button]:cursor-pointer"
+      className={`relative h-[calc(100svh-4.5rem)] min-h-150 w-full select-none overflow-hidden bg-varqs-navy text-white [&_a]:cursor-pointer [&_button]:cursor-pointer ${
+        showCustomCursor ? 'cursor-none' : ''
+      }`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
-      onClick={handleClick}
       onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      onBlur={handleBlur}
+      {...swipeHandlers}
     >
-      {slides.map((slide, index) => (
+      {HERO_SLIDES.map((slide, index) => (
         <img
           key={slide.id}
           src={slide.src}
+          width={slide.width}
+          height={slide.height}
           alt=""
           aria-hidden="true"
+          loading={index === 0 ? 'eager' : 'lazy'}
+          fetchPriority={index === 0 ? 'high' : 'auto'}
+          decoding="async"
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ease-in-out motion-reduce:transition-none ${
             index === current ? 'opacity-100' : 'opacity-0'
           }`}
         />
       ))}
 
-      <div className="absolute inset-0 bg-linear-to-r from-varqs-navy/80 via-varqs-navy/35 to-transparent" />
-      <div className="absolute inset-0 bg-linear-to-t from-varqs-navy/70 via-transparent to-varqs-navy/30" />
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-varqs-navy/80 via-varqs-navy/35 to-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-varqs-navy/70 via-transparent to-varqs-navy/30" />
 
-      <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col px-6">
+      {hasFinePointer && (
+        <div
+          aria-hidden="true"
+          onClick={handleBackgroundClick}
+          className="absolute inset-0 z-5"
+        />
+      )}
+
+      <div
+        onClick={handleBackgroundClick}
+        role="presentation"
+        className="relative z-10 mx-auto flex h-full max-w-7xl flex-col px-6 sm:px-10 lg:px-12"
+      >
         <div className="flex flex-1 flex-col justify-center py-12">
-          <p className="mb-6 text-[11px] font-semibold uppercase tracking-widest text-varqs-mint">
-            VARQS Studio  /  Arquitectura
+          <p className="mb-6 text-xs font-semibold uppercase tracking-widest text-varqs-mint">
+            VARQS Studio / Arquitectura
           </p>
 
           <h1 className="max-w-4xl text-balance text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl">
@@ -152,7 +142,8 @@ export default function HeroCarousel() {
           </h1>
 
           <p className="mt-8 max-w-md text-base leading-relaxed text-white/90 sm:text-lg">
-            VARQS Studio acompaña cada decisión desde la idea inicial hasta la preparación técnica del proyecto
+            VARQS Studio acompaña cada decisión desde la idea inicial hasta la
+            preparación técnica del proyecto
           </p>
 
           <a
@@ -168,7 +159,7 @@ export default function HeroCarousel() {
             </span>
           </a>
 
-          <p className="mt-4 text-xs text-white/70">
+          <p className="mt-4 text-xs text-white/75">
             Consultoría de diseño · No construimos
           </p>
         </div>
@@ -182,13 +173,13 @@ export default function HeroCarousel() {
           </span>
 
           <p
-            aria-live="polite"
-            className="text-[11px] uppercase tracking-wider text-white/80"
+            aria-live={paused ? 'polite' : 'off'}
+            className="text-xs uppercase tracking-wider text-white/85"
           >
             <span className="sr-only">
               Diapositiva {current + 1} de {total}:{' '}
             </span>
-            {slides[current].caption}
+            {HERO_SLIDES[current].caption}
           </p>
 
           <div className="flex gap-2">
@@ -198,7 +189,7 @@ export default function HeroCarousel() {
               aria-label="Proyecto anterior"
               className="rounded-full border border-white/30 p-1.5 text-white transition-colors hover:border-varqs-mint hover:text-varqs-mint focus-visible:outline-2 focus-visible:outline-varqs-mint"
             >
-              <Chevron direction="left" />
+              <ChevronIcon direction="left" />
             </button>
             <button
               type="button"
@@ -206,13 +197,13 @@ export default function HeroCarousel() {
               aria-label="Proyecto siguiente"
               className="rounded-full border border-white/30 p-1.5 text-white transition-colors hover:border-varqs-mint hover:text-varqs-mint focus-visible:outline-2 focus-visible:outline-varqs-mint"
             >
-              <Chevron direction="right" />
+              <ChevronIcon direction="right" />
             </button>
           </div>
 
           <a
             href="#nosotros"
-            className="ml-auto text-[11px] font-semibold uppercase tracking-widest text-white transition-colors hover:text-varqs-mint focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-varqs-mint"
+            className="ml-auto text-xs font-semibold uppercase tracking-widest text-white transition-colors hover:text-varqs-mint focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-varqs-mint"
           >
             Explora el estudio <span aria-hidden="true">↓</span>
           </a>
@@ -226,7 +217,7 @@ export default function HeroCarousel() {
       >
         <div
           className={`grid size-16 place-items-center rounded-full border border-white/70 bg-varqs-navy/40 text-white backdrop-blur-sm transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none ${
-            cursor.visible ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+            showCustomCursor ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
           }`}
         >
           <svg
