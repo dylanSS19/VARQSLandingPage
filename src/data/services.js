@@ -1,10 +1,10 @@
-import casaPacifico from '../assets/casa-pacifico.webp'
+import equipoVarqs from '../assets/equipo-varqs.webp'
 
 export const ABOUT_IMAGE = {
-  src: casaPacifico,
-  width: 960,
-  height: 1282,
-  alt: 'Proyecto residencial Casa Pacífico diseñado por VARQS Studio',
+  src: equipoVarqs,
+  width: 819,
+  height: 1024,
+  alt: 'Antonio y Gabriel, arquitectos fundadores de VARQS Studio, en su mesa de trabajo con planos y libros de arquitectura',
 }
 
 export const ABOUT_VALUES = [
