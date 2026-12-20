@@ -1,6 +1,6 @@
-import casaUvitaExterna from '../assets/casa-uvita-externa.webp'
-import casaUvita from '../assets/casa-uvita.webp'
-import oasisSereno from '../assets/oasis-sereno.webp'
+import casaUvitaExterna from '../assets/projects/uvita/casa-uvita-externa.webp'
+import casaUvita from '../assets/projects/uvita/casa-uvita.webp'
+import oasisSereno from '../assets/projects/oasis-sereno/oasis-sereno.webp'
 
 export const BRAND = {
   name: 'VARQS Studio',

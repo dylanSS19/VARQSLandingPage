@@ -3,13 +3,14 @@ import { BRAND } from '../../data/site'
 
 export const INTRO_STORAGE_KEY = 'varqs_intro_seen'
 
-const HOLD_MS = 600
-const MOVE_MS = 1400
-const FADE_MS = 350
+const ASSEMBLE_MS = 2200
+const HOLD_MS = 500
+const MOVE_MS = 1300
+const FADE_MS = 400
 const FALLBACK_MS = 4000
 const HEADER_HEIGHT_PX = 73
-const TURNS = 1
-const EASE = 'cubic-bezier(0.76, 0, 0.24, 1)'
+const NAVY = '#17232d'
+const BORDER = 'rgba(255, 255, 255, 0.1)'
 
 function markIntroSeen() {
   try {
@@ -19,41 +20,108 @@ function markIntroSeen() {
   }
 }
 
+// Generador determinista sencillo para una dispersión consistente
+function hashSeed(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123
+  return x - Math.floor(x)
+}
+
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3)
+}
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+}
+
+function sampleLogoParticles(logo, startX, startY, startW, startH, vw) {
+  const sw = Math.max(1, Math.round(startW))
+  const sh = Math.max(1, Math.round(startH))
+  const stepX = startW / sw
+  const stepY = startH / sh
+  const cellSize = vw < 640 ? 3 : 4
+
+  const offscreen = document.createElement('canvas')
+  offscreen.width = sw
+  offscreen.height = sh
+  const offCtx = offscreen.getContext('2d', { willReadFrequently: true })
+  if (!offCtx) return null
+
+  offCtx.drawImage(logo, 0, 0, sw, sh)
+  const { data } = offCtx.getImageData(0, 0, sw, sh)
+
+  const spreadScale = Math.min(1, Math.max(0.55, vw / 900))
+  const particles = []
+  let idx = 0
+
+  for (let row = 0; row < sh; row += cellSize) {
+    for (let col = 0; col < sw; col += cellSize) {
+      const sampleX = Math.min(sw - 1, col + Math.floor(cellSize / 2))
+      const sampleY = Math.min(sh - 1, row + Math.floor(cellSize / 2))
+      const offset = (sampleY * sw + sampleX) * 4
+      const a = data[offset + 3]
+      if (a <= 40) continue
+
+      const r = data[offset]
+      const g = data[offset + 1]
+      const b = data[offset + 2]
+
+      const tx = startX + col * stepX
+      const ty = startY + row * stepY
+      const seed1 = hashSeed(idx * 3 + 1)
+      const seed2 = hashSeed(idx * 3 + 2)
+      const seed3 = hashSeed(idx * 3 + 3)
+
+      const angle = seed1 * Math.PI * 2
+      const distance = (160 + seed2 * 200) * spreadScale
+      const sx = tx + Math.cos(angle) * distance
+      const sy = ty + Math.sin(angle) * distance * 0.85
+
+      // Oleada izquierda -> derecha: el 100 % llega antes de globalT = 0.78
+      const delay = (col / sw) * 0.16 + seed3 * 0.08
+
+      particles.push({
+        sx,
+        sy,
+        tx,
+        ty,
+        delay,
+        color: `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`,
+      })
+      idx += 1
+    }
+  }
+
+  return {
+    particles,
+    cellW: cellSize * stepX,
+    cellH: cellSize * stepY,
+  }
+}
+
 export default function IntroScreen({ onFinish }) {
   const logoRef = useRef(null)
-  const measuredRef = useRef(false)
+  const canvasRef = useRef(null)
+  const rafRef = useRef(0)
+  const startedRef = useRef(false)
   const [phase, setPhase] = useState('loading')
-  const [start, setStart] = useState(() => ({
-    x: 0,
-    y: 0,
-    scale: 1,
-    viewportHeight: typeof window !== 'undefined' ? window.innerHeight : 900,
-  }))
 
-  const measure = useCallback(() => {
+  const startAnimation = useCallback(() => {
     const logo = logoRef.current
-    if (!logo || measuredRef.current) return
+    if (!logo || startedRef.current) return
     const rect = logo.getBoundingClientRect()
     if (rect.width === 0) return
-    measuredRef.current = true
-
-    const startWidth = Math.min(window.innerWidth * 0.6, 340)
-    setStart({
-      x: window.innerWidth / 2 - (rect.left + rect.width / 2),
-      y: window.innerHeight / 2 - (rect.top + rect.height / 2),
-      scale: startWidth / rect.width,
-      viewportHeight: window.innerHeight || 900,
-    })
-    setPhase('hold')
+    startedRef.current = true
+    setPhase('play')
   }, [])
 
-  // Si la imagen ya estaba en caché al montar, medir en el siguiente frame
+  // Si la imagen ya estaba en caché al montar, iniciar en el siguiente frame
   useEffect(() => {
     const logo = logoRef.current
     if (!logo?.complete || logo.naturalWidth === 0) return undefined
-    const raf = requestAnimationFrame(measure)
+    const raf = requestAnimationFrame(startAnimation)
     return () => cancelAnimationFrame(raf)
-  }, [measure])
+  }, [startAnimation])
 
   // Tiempo límite de espera si el logo tarda demasiado en cargar
   useEffect(() => {
@@ -62,31 +130,142 @@ export default function IntroScreen({ onFinish }) {
     return () => clearTimeout(id)
   }, [phase])
 
-  // Máquina de estados de la animación de bienvenida
+  // Secuencia completa en un único canvas: partículas -> logo nítido -> desplazamiento al Navbar
   useEffect(() => {
-    if (phase === 'hold') {
-      const id = setTimeout(() => setPhase('move'), HOLD_MS)
+    if (phase !== 'play') return undefined
+    const canvas = canvasRef.current
+    const logo = logoRef.current
+    if (!canvas || !logo) {
+      const id = setTimeout(() => setPhase('fade'), 0)
       return () => clearTimeout(id)
     }
-    if (phase === 'move') {
-      const id = setTimeout(() => setPhase('fade'), MOVE_MS)
+
+    const canvasRect = canvas.getBoundingClientRect()
+    const logoRect = logo.getBoundingClientRect()
+    const vw = canvasRect.width
+    const vh = canvasRect.height
+    const endX = logoRect.left - canvasRect.left
+    const endY = logoRect.top - canvasRect.top
+    const endW = logoRect.width
+    const endH = logoRect.height
+
+    if (vw === 0 || vh === 0 || endW === 0 || endH === 0) {
+      const id = setTimeout(() => setPhase('fade'), 0)
       return () => clearTimeout(id)
     }
-    if (phase === 'fade') {
-      markIntroSeen()
-      const id = setTimeout(onFinish, FADE_MS)
+
+    const startW = Math.min(vw * 0.65, 380)
+    const startH = startW * (endH / endW)
+    const startX = (vw - startW) / 2
+    const startY = (vh - startH) / 2
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    canvas.width = Math.round(vw * dpr)
+    canvas.height = Math.round(vh * dpr)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      const id = setTimeout(() => setPhase('fade'), 0)
       return () => clearTimeout(id)
     }
-    return undefined
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+
+    let sampled
+    try {
+      sampled = sampleLogoParticles(logo, startX, startY, startW, startH, vw)
+    } catch {
+      sampled = null
+    }
+
+    const hasParticles = Boolean(sampled && sampled.particles.length > 0)
+    const assembleDuration = hasParticles ? ASSEMBLE_MS : 0
+    const holdEnd = assembleDuration + HOLD_MS
+    const totalDuration = holdEnd + MOVE_MS
+    const startTime = performance.now()
+
+    const drawCurtain = (height) => {
+      ctx.fillStyle = NAVY
+      ctx.fillRect(0, 0, vw, height)
+      ctx.fillStyle = BORDER
+      ctx.fillRect(0, Math.max(0, height - 1), vw, 1)
+    }
+
+    const drawFrame = (now) => {
+      const elapsed = now - startTime
+      ctx.clearRect(0, 0, vw, vh)
+
+      if (hasParticles && elapsed < assembleDuration) {
+        drawCurtain(vh)
+        const globalT = Math.min(1, elapsed / assembleDuration)
+        const { particles, cellW, cellH } = sampled
+        const fadeOut = globalT > 0.78 ? 1 - (globalT - 0.78) / 0.22 : 1
+        const logoAlpha = globalT > 0.78 ? (globalT - 0.78) / 0.22 : 0
+
+        for (let i = 0; i < particles.length; i += 1) {
+          const p = particles[i]
+          const localT = Math.min(1, Math.max(0, (globalT - p.delay) / 0.54))
+          const eased = easeOutCubic(localT)
+          const cx = p.sx + (p.tx - p.sx) * eased
+          const cy = p.sy + (p.ty - p.sy) * eased
+          const scaleFactor = 0.35 + 0.65 * eased
+          const seam = localT >= 1 ? 0.35 : 0
+          const w = cellW * scaleFactor + seam
+          const h = cellH * scaleFactor + seam
+          const offsetX = (cellW - w) / 2
+          const offsetY = (cellH - h) / 2
+
+          ctx.globalAlpha = (0.15 + 0.85 * Math.min(1, localT * 1.6)) * fadeOut
+          ctx.fillStyle = p.color
+          ctx.fillRect(cx + offsetX, cy + offsetY, w, h)
+        }
+
+        if (logoAlpha > 0) {
+          ctx.globalAlpha = logoAlpha
+          ctx.drawImage(logo, startX, startY, startW, startH)
+        }
+        ctx.globalAlpha = 1
+      } else if (elapsed < holdEnd) {
+        drawCurtain(vh)
+        ctx.drawImage(logo, startX, startY, startW, startH)
+      } else if (elapsed < totalDuration) {
+        const moveT = (elapsed - holdEnd) / MOVE_MS
+        const e = easeInOutCubic(moveT)
+        const curtainH = vh + (HEADER_HEIGHT_PX - vh) * e
+        const x = startX + (endX - startX) * e
+        const y = startY + (endY - startY) * e
+        const w = startW + (endW - startW) * e
+        const h = startH + (endH - startH) * e
+
+        drawCurtain(curtainH)
+        ctx.drawImage(logo, x, y, w, h)
+      } else {
+        drawCurtain(HEADER_HEIGHT_PX)
+        ctx.drawImage(logo, endX, endY, endW, endH)
+        setPhase('fade')
+        return
+      }
+
+      rafRef.current = requestAnimationFrame(drawFrame)
+    }
+
+    rafRef.current = requestAnimationFrame(drawFrame)
+    return () => cancelAnimationFrame(rafRef.current)
+  }, [phase])
+
+  // Desvanecimiento final y limpieza en sessionStorage
+  useEffect(() => {
+    if (phase !== 'fade') return undefined
+    markIntroSeen()
+    const id = setTimeout(onFinish, FADE_MS)
+    return () => clearTimeout(id)
   }, [phase, onFinish])
 
   const handleSkip = () => {
+    cancelAnimationFrame(rafRef.current)
     markIntroSeen()
     setPhase('fade')
   }
-
-  const shrunk = phase === 'move' || phase === 'fade'
-  const finalScaleY = Math.min(1, HEADER_HEIGHT_PX / start.viewportHeight)
 
   return (
     <div
@@ -94,20 +273,17 @@ export default function IntroScreen({ onFinish }) {
       data-lenis-prevent
       aria-label="Animación de bienvenida"
       className={`fixed inset-0 z-100 ${
-        phase === 'fade' ? 'pointer-events-none' : 'pointer-events-auto'
-      }`}
+        phase === 'loading' ? 'bg-varqs-navy' : ''
+      } ${phase === 'fade' ? 'pointer-events-none' : 'pointer-events-auto'}`}
       style={{
         opacity: phase === 'fade' ? 0 : 1,
         transition: `opacity ${FADE_MS}ms ease`,
       }}
     >
-      <div
+      <canvas
+        ref={canvasRef}
         aria-hidden="true"
-        className="absolute inset-0 origin-top border-b border-white/10 bg-varqs-navy will-change-transform"
-        style={{
-          transform: shrunk ? `scaleY(${finalScaleY})` : 'scaleY(1)',
-          transition: shrunk ? `transform ${MOVE_MS}ms ${EASE}` : 'none',
-        }}
+        className="pointer-events-none fixed inset-0 h-full w-full"
       />
 
       <div className="varqs-container relative flex h-18 items-center justify-between">
@@ -120,16 +296,9 @@ export default function IntroScreen({ onFinish }) {
           aria-hidden="true"
           decoding="async"
           fetchPriority="high"
-          onLoad={measure}
+          onLoad={startAnimation}
           onError={() => setPhase('fade')}
-          className="h-14 w-auto will-change-transform"
-          style={{
-            opacity: phase === 'loading' ? 0 : 1,
-            transform: shrunk
-              ? `translate(0px, 0px) scale(1) rotate(${TURNS * 360}deg)`
-              : `translate(${start.x}px, ${start.y}px) scale(${start.scale}) rotate(0deg)`,
-            transition: shrunk ? `transform ${MOVE_MS}ms ${EASE}` : 'none',
-          }}
+          className="pointer-events-none h-14 w-auto opacity-0"
         />
 
         <button
