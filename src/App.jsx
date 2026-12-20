@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+
 import Footer from './components/layout/Footer'
 import IntroScreen, { INTRO_STORAGE_KEY } from './components/layout/IntroScreen'
 import Navbar from './components/layout/Navbar'
