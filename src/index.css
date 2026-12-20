@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* Colores y tipografía del manual de marca de VARQS Studio */
 @theme {
@@ -6,8 +6,14 @@
   --color-varqs-navy: #17232d;
   --color-varqs-red: #d32452;
 
-  /* Poppins Bold para titulares, Poppins Regular para párrafos */
-  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  /* Poppins Bold/SemiBold para titulares, Poppins Regular para párrafos */
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+}
+
+@utility varqs-container {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4.5vw, 5.5rem);
 }
 
 @layer base {
@@ -17,7 +23,12 @@
     }
   }
 
+  html.lenis {
+    scroll-behavior: auto;
+  }
+
   body {
+    overflow-x: clip;
     @apply bg-white font-sans font-normal text-varqs-navy;
   }
 }
