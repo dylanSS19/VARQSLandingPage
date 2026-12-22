@@ -92,6 +92,11 @@ function sampleLogoParticles(logo, startX, startY, startW, startH, vw) {
     }
   }
 
+  // Agrupar por color para reducir cambios de ctx.fillStyle en cada frame
+  particles.sort((a, b) =>
+    a.color < b.color ? -1 : a.color > b.color ? 1 : 0,
+  )
+
   return {
     particles,
     cellW: cellSize * stepX,
@@ -140,40 +145,61 @@ export default function IntroScreen({ onFinish }) {
       return () => clearTimeout(id)
     }
 
-    const canvasRect = canvas.getBoundingClientRect()
-    const logoRect = logo.getBoundingClientRect()
-    const vw = canvasRect.width
-    const vh = canvasRect.height
-    const endX = logoRect.left - canvasRect.left
-    const endY = logoRect.top - canvasRect.top
-    const endW = logoRect.width
-    const endH = logoRect.height
-
-    if (vw === 0 || vh === 0 || endW === 0 || endH === 0) {
-      const id = setTimeout(() => setPhase('fade'), 0)
-      return () => clearTimeout(id)
-    }
-
-    const startW = Math.min(vw * 0.65, 380)
-    const startH = startW * (endH / endW)
-    const startX = (vw - startW) / 2
-    const startY = (vh - startH) / 2
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = Math.round(vw * dpr)
-    canvas.height = Math.round(vh * dpr)
     const ctx = canvas.getContext('2d')
     if (!ctx) {
       const id = setTimeout(() => setPhase('fade'), 0)
       return () => clearTimeout(id)
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.imageSmoothingEnabled = true
-    ctx.imageSmoothingQuality = 'high'
+
+    const computeMetrics = () => {
+      const canvasRect = canvas.getBoundingClientRect()
+      const logoRect = logo.getBoundingClientRect()
+      const vw = canvasRect.width
+      const vh = canvasRect.height
+      const endX = logoRect.left - canvasRect.left
+      const endY = logoRect.top - canvasRect.top
+      const endW = logoRect.width
+      const endH = logoRect.height
+
+      if (vw === 0 || vh === 0 || endW === 0 || endH === 0) return null
+
+      const startW = Math.min(vw * 0.65, 380)
+      const startH = startW * (endH / endW)
+      const startX = (vw - startW) / 2
+      const startY = (vh - startH) / 2
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+
+      canvas.width = Math.round(vw * dpr)
+      canvas.height = Math.round(vh * dpr)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
+
+      return { vw, vh, startX, startY, startW, startH, endX, endY, endW, endH }
+    }
+
+    let metrics = computeMetrics()
+    if (!metrics) {
+      const id = setTimeout(() => setPhase('fade'), 0)
+      return () => clearTimeout(id)
+    }
+
+    const handleResize = () => {
+      const next = computeMetrics()
+      if (next) metrics = next
+    }
+    window.addEventListener('resize', handleResize)
 
     let sampled
     try {
-      sampled = sampleLogoParticles(logo, startX, startY, startW, startH, vw)
+      sampled = sampleLogoParticles(
+        logo,
+        metrics.startX,
+        metrics.startY,
+        metrics.startW,
+        metrics.startH,
+        metrics.vw,
+      )
     } catch {
       sampled = null
     }
@@ -184,7 +210,7 @@ export default function IntroScreen({ onFinish }) {
     const totalDuration = holdEnd + MOVE_MS
     const startTime = performance.now()
 
-    const drawCurtain = (height) => {
+    const drawCurtain = (vw, height) => {
       ctx.fillStyle = NAVY
       ctx.fillRect(0, 0, vw, height)
       ctx.fillStyle = BORDER
@@ -193,14 +219,17 @@ export default function IntroScreen({ onFinish }) {
 
     const drawFrame = (now) => {
       const elapsed = now - startTime
+      const { vw, vh, startX, startY, startW, startH, endX, endY, endW, endH } =
+        metrics
       ctx.clearRect(0, 0, vw, vh)
 
       if (hasParticles && elapsed < assembleDuration) {
-        drawCurtain(vh)
+        drawCurtain(vw, vh)
         const globalT = Math.min(1, elapsed / assembleDuration)
         const { particles, cellW, cellH } = sampled
         const fadeOut = globalT > 0.78 ? 1 - (globalT - 0.78) / 0.22 : 1
         const logoAlpha = globalT > 0.78 ? (globalT - 0.78) / 0.22 : 0
+        let lastColor = ''
 
         for (let i = 0; i < particles.length; i += 1) {
           const p = particles[i]
@@ -216,7 +245,10 @@ export default function IntroScreen({ onFinish }) {
           const offsetY = (cellH - h) / 2
 
           ctx.globalAlpha = (0.15 + 0.85 * Math.min(1, localT * 1.6)) * fadeOut
-          ctx.fillStyle = p.color
+          if (p.color !== lastColor) {
+            ctx.fillStyle = p.color
+            lastColor = p.color
+          }
           ctx.fillRect(cx + offsetX, cy + offsetY, w, h)
         }
 
@@ -226,7 +258,7 @@ export default function IntroScreen({ onFinish }) {
         }
         ctx.globalAlpha = 1
       } else if (elapsed < holdEnd) {
-        drawCurtain(vh)
+        drawCurtain(vw, vh)
         ctx.drawImage(logo, startX, startY, startW, startH)
       } else if (elapsed < totalDuration) {
         const moveT = (elapsed - holdEnd) / MOVE_MS
@@ -237,10 +269,10 @@ export default function IntroScreen({ onFinish }) {
         const w = startW + (endW - startW) * e
         const h = startH + (endH - startH) * e
 
-        drawCurtain(curtainH)
+        drawCurtain(vw, curtainH)
         ctx.drawImage(logo, x, y, w, h)
       } else {
-        drawCurtain(HEADER_HEIGHT_PX)
+        drawCurtain(vw, HEADER_HEIGHT_PX)
         ctx.drawImage(logo, endX, endY, endW, endH)
         setPhase('fade')
         return
@@ -250,7 +282,10 @@ export default function IntroScreen({ onFinish }) {
     }
 
     rafRef.current = requestAnimationFrame(drawFrame)
-    return () => cancelAnimationFrame(rafRef.current)
+    return () => {
+      cancelAnimationFrame(rafRef.current)
+      window.removeEventListener('resize', handleResize)
+    }
   }, [phase])
 
   // Desvanecimiento final y limpieza en sessionStorage

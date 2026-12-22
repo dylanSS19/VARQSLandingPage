@@ -26,6 +26,18 @@ export default function ProjectGalleryModal({
     }
   }, [project])
 
+  // Precargar foto siguiente y anterior para navegación instantánea
+  useEffect(() => {
+    if (!project || gallery.length <= 1) return
+    const nextSrc = gallery[(photo + 1) % gallery.length]?.src
+    const prevSrc = gallery[(photo - 1 + gallery.length) % gallery.length]?.src
+    ;[nextSrc, prevSrc].forEach((src) => {
+      if (!src) return
+      const img = new Image()
+      img.src = src
+    })
+  }, [project, photo, gallery])
+
   const closeGallery = () => dialogRef.current?.close()
 
   const nextPhoto = () => {
@@ -112,6 +124,7 @@ export default function ProjectGalleryModal({
               height={currentItem.height}
               alt={`${project.title}, foto ${photo + 1} de ${gallery.length}: ${currentItem.alt}`}
               decoding="async"
+              fetchPriority="high"
               className="max-h-full max-w-full object-contain"
             />
 
@@ -162,6 +175,7 @@ export default function ProjectGalleryModal({
                       alt=""
                       loading="lazy"
                       decoding="async"
+                      fetchPriority="low"
                       className="h-14 w-20 object-cover sm:h-16 sm:w-24"
                     />
                   </button>

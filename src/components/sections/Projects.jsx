@@ -54,13 +54,36 @@ export default function Projects() {
     }
   }, [animate])
 
+  // Si reduced-motion se activa mientras el carrusel estaba en un clon, reubicar al índice real
+  useEffect(() => {
+    if (reduceMotion && (trackIndex < CLONES || trackIndex >= CLONES + TOTAL)) {
+      setTrackIndex(CLONES + activeIndex)
+    }
+  }, [reduceMotion, trackIndex, activeIndex])
+
+  const stepFromBoundary = (delta) => {
+    const realIndex = CLONES + activeIndex
+    setAnimate(false)
+    setTrackIndex(realIndex)
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setAnimate(true)
+        setTrackIndex(realIndex + delta)
+      })
+    })
+  }
+
   const nextProject = () => {
     if (reduceMotion) {
       setTrackIndex(CLONES + ((activeIndex + 1) % TOTAL))
       return
     }
+    if (trackIndex >= TRACK_ITEMS.length - 1) {
+      stepFromBoundary(1)
+      return
+    }
     setAnimate(true)
-    setTrackIndex((i) => Math.min(i + 1, CLONES + TOTAL + CLONES - 2))
+    setTrackIndex((i) => Math.min(i + 1, TRACK_ITEMS.length - 1))
   }
 
   const prevProject = () => {
@@ -68,8 +91,12 @@ export default function Projects() {
       setTrackIndex(CLONES + ((activeIndex - 1 + TOTAL) % TOTAL))
       return
     }
+    if (trackIndex <= 0) {
+      stepFromBoundary(-1)
+      return
+    }
     setAnimate(true)
-    setTrackIndex((i) => Math.max(i - 1, 1))
+    setTrackIndex((i) => Math.max(i - 1, 0))
   }
 
   const goToProject = (targetIndex) => {

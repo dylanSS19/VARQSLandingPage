@@ -24,42 +24,47 @@ const CASAH_MODULES = import.meta.glob('../assets/projects/casah/*.webp', {
   import: 'default',
 })
 
-const CASAH_DIMENSIONS = [
-  [1440, 1080],
-  [1440, 1080],
-  [1440, 1080],
-  [1440, 1080],
-  [1440, 1080],
-  [1440, 810],
-  [1440, 810],
-  [1080, 1440],
-  [1440, 810],
-  [1440, 1080],
-  [1440, 1080],
-  [1440, 810],
-  [1440, 810],
-  [1440, 810],
-  [1080, 1440],
-  [1440, 810],
-  [1440, 810],
-  [1440, 1080],
-  [1080, 1440],
-  [1440, 810],
-  [810, 1440],
-  [1080, 1440],
-  [1080, 1440],
-  [1440, 1080],
-  [1440, 1080],
-  [1440, 1080],
-]
+const CASAH_DIMENSIONS_BY_ID = {
+  'casah-01': [1440, 1080],
+  'casah-02': [1440, 1080],
+  'casah-03': [1440, 1080],
+  'casah-04': [1440, 1080],
+  'casah-05': [1440, 1080],
+  'casah-06': [1440, 810],
+  'casah-07': [1440, 810],
+  'casah-08': [1080, 1440],
+  'casah-09': [1440, 810],
+  'casah-10': [1440, 1080],
+  'casah-11': [1440, 1080],
+  'casah-12': [1440, 810],
+  'casah-13': [1440, 810],
+  'casah-14': [1440, 810],
+  'casah-15': [1080, 1440],
+  'casah-16': [1440, 810],
+  'casah-17': [1440, 810],
+  'casah-18': [1440, 1080],
+  'casah-19': [1080, 1440],
+  'casah-20': [1440, 810],
+  'casah-21': [810, 1440],
+  'casah-22': [1080, 1440],
+  'casah-23': [1080, 1440],
+  'casah-24': [1440, 1080],
+  'casah-25': [1440, 1080],
+  'casah-26': [1440, 1080],
+}
+
+const DEFAULT_CASAH_DIMENSIONS = [1440, 1080]
 
 const CASAH_GALLERY = Object.keys(CASAH_MODULES)
-  .sort()
+  .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
   .map((path, i) => {
-    const [width, height] = CASAH_DIMENSIONS[i]
-    const num = String(i + 1).padStart(2, '0')
+    const fileId =
+      path.match(/\/([^/]+)\.webp$/)?.[1] ??
+      `casah-${String(i + 1).padStart(2, '0')}`
+    const [width, height] =
+      CASAH_DIMENSIONS_BY_ID[fileId] ?? DEFAULT_CASAH_DIMENSIONS
     return {
-      id: `casah-${num}`,
+      id: fileId,
       src: CASAH_MODULES[path],
       width,
       height,
