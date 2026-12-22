@@ -138,9 +138,12 @@ export default function ProjectGalleryModal({
           </div>
 
           {gallery.length > 1 && (
-            <ul className="flex justify-center gap-2 overflow-x-auto pt-4">
+            <ul className="flex gap-2 overflow-x-auto px-1 pt-4">
               {gallery.map((item, i) => (
-                <li key={item.id} className="shrink-0">
+                <li
+                  key={item.id}
+                  className="shrink-0 first:ml-auto last:mr-auto"
+                >
                   <button
                     type="button"
                     onClick={() => onSelectPhoto(i)}

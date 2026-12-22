@@ -1,22 +1,94 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PROJECTS } from '../../data/projects'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useSwipe } from '../../hooks/useSwipe'
+import { pad } from '../../utils/format'
 import { ArrowIcon } from '../ui/Icons'
 import ProjectGalleryModal from '../ui/ProjectGalleryModal'
 import Reveal from '../ui/Reveal'
 import SectionHeading from '../ui/SectionHeading'
 
+const CLONES = Math.min(3, PROJECTS.length)
+const TOTAL = PROJECTS.length
+
+const TRACK_ITEMS = [
+  ...PROJECTS.slice(-CLONES).map((project, i) => ({
+    key: `pre-${i}-${project.id}`,
+    project,
+    isClone: true,
+  })),
+  ...PROJECTS.map((project) => ({
+    key: project.id,
+    project,
+    isClone: false,
+  })),
+  ...PROJECTS.slice(0, CLONES).map((project, i) => ({
+    key: `post-${i}-${project.id}`,
+    project,
+    isClone: true,
+  })),
+]
+
 const arrowClasses =
-  'pointer-events-auto absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center bg-white text-varqs-navy shadow-md transition-colors hover:bg-varqs-mint focus-visible:outline-2 focus-visible:outline-varqs-mint disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white'
+  'pointer-events-auto absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center bg-white text-varqs-navy shadow-md transition-colors hover:bg-varqs-mint focus-visible:outline-2 focus-visible:outline-varqs-mint'
 
 export default function Projects() {
-  const [index, setIndex] = useState(0)
+  const [trackIndex, setTrackIndex] = useState(CLONES)
+  const [animate, setAnimate] = useState(true)
   const [openProject, setOpenProject] = useState(null)
   const [photo, setPhoto] = useState(0)
-  const lastIndex = PROJECTS.length - 1
+  const reduceMotion = useReducedMotion()
 
-  const nextProject = () => setIndex((i) => Math.min(i + 1, lastIndex))
-  const prevProject = () => setIndex((i) => Math.max(i - 1, 0))
+  const activeIndex = (((trackIndex - CLONES) % TOTAL) + TOTAL) % TOTAL
+
+  // Reactiva la transición CSS tras reubicar silenciosamente desde un clon
+  useEffect(() => {
+    if (animate) return undefined
+    let innerRaf = 0
+    const outerRaf = requestAnimationFrame(() => {
+      innerRaf = requestAnimationFrame(() => setAnimate(true))
+    })
+    return () => {
+      cancelAnimationFrame(outerRaf)
+      if (innerRaf) cancelAnimationFrame(innerRaf)
+    }
+  }, [animate])
+
+  const nextProject = () => {
+    if (reduceMotion) {
+      setTrackIndex(CLONES + ((activeIndex + 1) % TOTAL))
+      return
+    }
+    setAnimate(true)
+    setTrackIndex((i) => Math.min(i + 1, CLONES + TOTAL + CLONES - 2))
+  }
+
+  const prevProject = () => {
+    if (reduceMotion) {
+      setTrackIndex(CLONES + ((activeIndex - 1 + TOTAL) % TOTAL))
+      return
+    }
+    setAnimate(true)
+    setTrackIndex((i) => Math.max(i - 1, 1))
+  }
+
+  const goToProject = (targetIndex) => {
+    setAnimate(true)
+    setTrackIndex(CLONES + targetIndex)
+  }
+
+  const handleTransitionEnd = (event) => {
+    if (
+      event.target !== event.currentTarget ||
+      event.propertyName !== 'transform'
+    ) {
+      return
+    }
+    if (trackIndex < CLONES || trackIndex >= CLONES + TOTAL) {
+      setAnimate(false)
+      setTrackIndex(CLONES + activeIndex)
+    }
+  }
 
   const swipeHandlers = useSwipe({
     onSwipeLeft: nextProject,
@@ -54,18 +126,25 @@ export default function Projects() {
           >
             <div className="overflow-hidden">
               <ul
-                className="flex gap-4 transition-transform duration-700 ease-in-out motion-reduce:transition-none"
+                onTransitionEnd={handleTransitionEnd}
+                className={`flex gap-4 ${
+                  animate && !reduceMotion
+                    ? 'transition-transform duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)]'
+                    : ''
+                }`}
                 style={{
-                  transform: `translateX(calc(${index} * -1 * (var(--item) + 1rem)))`,
+                  transform: `translateX(calc(${trackIndex} * -1 * (var(--item) + 1rem)))`,
                 }}
               >
-                {PROJECTS.map((project) => (
+                {TRACK_ITEMS.map(({ key, project, isClone }) => (
                   <li
-                    key={project.id}
+                    key={key}
+                    aria-hidden={isClone ? 'true' : undefined}
                     className="group basis-(--item) shrink-0"
                   >
                     <button
                       type="button"
+                      tabIndex={isClone ? -1 : undefined}
                       onClick={() => openGallery(project)}
                       aria-haspopup="dialog"
                       aria-label={`Ver galería de ${project.title}`}
@@ -75,10 +154,12 @@ export default function Projects() {
                         src={project.image.src}
                         width={project.image.width}
                         height={project.image.height}
-                        alt={project.image.alt}
+                        alt={isClone ? '' : project.image.alt}
                         loading="lazy"
                         decoding="async"
-                        className="aspect-video w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                        className={`aspect-video w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
+                          project.image.position ?? 'object-center'
+                        }`}
                       />
                     </button>
 
@@ -91,6 +172,7 @@ export default function Projects() {
                       </h3>
                       <button
                         type="button"
+                        tabIndex={isClone ? -1 : undefined}
                         onClick={() => openGallery(project)}
                         aria-haspopup="dialog"
                         className="shrink-0 text-xs font-semibold text-varqs-navy decoration-varqs-mint decoration-2 underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-varqs-mint"
@@ -107,7 +189,6 @@ export default function Projects() {
               <button
                 type="button"
                 onClick={prevProject}
-                disabled={index === 0}
                 aria-label="Proyecto anterior"
                 className={`${arrowClasses} left-3`}
               >
@@ -118,12 +199,41 @@ export default function Projects() {
               <button
                 type="button"
                 onClick={nextProject}
-                disabled={index === lastIndex}
                 aria-label="Proyecto siguiente"
                 className={`${arrowClasses} right-3`}
               >
                 <ArrowIcon direction="right" />
               </button>
+            </div>
+
+            <div className="mt-8 flex items-center justify-between gap-4 border-t border-varqs-navy/10 pt-5">
+              <span
+                className="text-xs font-semibold tracking-wider text-varqs-navy"
+                aria-live="polite"
+              >
+                {pad(activeIndex + 1)} / {pad(TOTAL)}
+              </span>
+
+              <div
+                className="flex items-center gap-2"
+                role="group"
+                aria-label="Seleccionar proyecto"
+              >
+                {PROJECTS.map((project, i) => (
+                  <button
+                    key={project.id}
+                    type="button"
+                    onClick={() => goToProject(i)}
+                    aria-label={`Ir a ${project.title}`}
+                    aria-current={i === activeIndex ? 'true' : undefined}
+                    className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-varqs-mint motion-reduce:transition-none ${
+                      i === activeIndex
+                        ? 'w-8 bg-varqs-navy'
+                        : 'w-2 bg-varqs-navy/25 hover:bg-varqs-mint'
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </Reveal>
