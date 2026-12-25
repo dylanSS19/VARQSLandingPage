@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PROJECTS } from '../../data/projects'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useSwipe } from '../../hooks/useSwipe'
@@ -10,6 +10,8 @@ import SectionHeading from '../ui/SectionHeading'
 
 const CLONES = Math.min(3, PROJECTS.length)
 const TOTAL = PROJECTS.length
+const MIN_TRACK_INDEX = 1
+const MAX_TRACK_INDEX = CLONES + TOTAL + CLONES - 2
 
 const TRACK_ITEMS = [
   ...PROJECTS.slice(-CLONES).map((project, i) => ({
@@ -37,9 +39,20 @@ export default function Projects() {
   const [animate, setAnimate] = useState(true)
   const [openProject, setOpenProject] = useState(null)
   const [photo, setPhoto] = useState(0)
+  const boundaryRafRef = useRef({ outer: 0, inner: 0 })
   const reduceMotion = useReducedMotion()
 
   const activeIndex = (((trackIndex - CLONES) % TOTAL) + TOTAL) % TOTAL
+  const displayIndex = reduceMotion ? CLONES + activeIndex : trackIndex
+
+  const cancelBoundaryRafs = () => {
+    cancelAnimationFrame(boundaryRafRef.current.outer)
+    cancelAnimationFrame(boundaryRafRef.current.inner)
+    boundaryRafRef.current.outer = 0
+    boundaryRafRef.current.inner = 0
+  }
+
+  useEffect(() => () => cancelBoundaryRafs(), [])
 
   // Reactiva la transición CSS tras reubicar silenciosamente desde un clon
   useEffect(() => {
@@ -54,19 +67,13 @@ export default function Projects() {
     }
   }, [animate])
 
-  // Si reduced-motion se activa mientras el carrusel estaba en un clon, reubicar al índice real
-  useEffect(() => {
-    if (reduceMotion && (trackIndex < CLONES || trackIndex >= CLONES + TOTAL)) {
-      setTrackIndex(CLONES + activeIndex)
-    }
-  }, [reduceMotion, trackIndex, activeIndex])
-
   const stepFromBoundary = (delta) => {
+    cancelBoundaryRafs()
     const realIndex = CLONES + activeIndex
     setAnimate(false)
     setTrackIndex(realIndex)
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
+    boundaryRafRef.current.outer = requestAnimationFrame(() => {
+      boundaryRafRef.current.inner = requestAnimationFrame(() => {
         setAnimate(true)
         setTrackIndex(realIndex + delta)
       })
@@ -78,12 +85,12 @@ export default function Projects() {
       setTrackIndex(CLONES + ((activeIndex + 1) % TOTAL))
       return
     }
-    if (trackIndex >= TRACK_ITEMS.length - 1) {
+    if (trackIndex >= MAX_TRACK_INDEX) {
       stepFromBoundary(1)
       return
     }
     setAnimate(true)
-    setTrackIndex((i) => Math.min(i + 1, TRACK_ITEMS.length - 1))
+    setTrackIndex((i) => Math.min(i + 1, MAX_TRACK_INDEX))
   }
 
   const prevProject = () => {
@@ -91,15 +98,16 @@ export default function Projects() {
       setTrackIndex(CLONES + ((activeIndex - 1 + TOTAL) % TOTAL))
       return
     }
-    if (trackIndex <= 0) {
+    if (trackIndex <= MIN_TRACK_INDEX) {
       stepFromBoundary(-1)
       return
     }
     setAnimate(true)
-    setTrackIndex((i) => Math.max(i - 1, 0))
+    setTrackIndex((i) => Math.max(i - 1, MIN_TRACK_INDEX))
   }
 
   const goToProject = (targetIndex) => {
+    cancelBoundaryRafs()
     setAnimate(true)
     setTrackIndex(CLONES + targetIndex)
   }
@@ -160,7 +168,7 @@ export default function Projects() {
                     : ''
                 }`}
                 style={{
-                  transform: `translateX(calc(${trackIndex} * -1 * (var(--item) + 1rem)))`,
+                  transform: `translateX(calc(${displayIndex} * -1 * (var(--item) + 1rem)))`,
                 }}
               >
                 {TRACK_ITEMS.map(({ key, project, isClone }) => (

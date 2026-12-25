@@ -8,6 +8,8 @@ Sitio web de **VARQS Studio**, estudio de diseño arquitectónico residencial. E
 - [Vite 8](https://vite.dev/)
 - [Tailwind CSS v4](https://tailwindcss.com/)
 - [@fontsource/poppins](https://fontsource.org/fonts/poppins)
+- [Lenis](https://lenis.darkroom.engineering/) (smooth scroll)
+- [Vitest](https://vitest.dev/) (pruebas unitarias)
 - [ESLint 10](https://eslint.org/) y [Prettier](https://prettier.io/)
 
 ## Requisitos previos
@@ -44,6 +46,8 @@ npm run dev
 | `npm run build`        | Genera la versión optimizada para producción en `dist/` |
 | `npm run preview`      | Sirve localmente la versión generada con `build`        |
 | `npm run lint`         | Revisa el código con ESLint                             |
+| `npm run test`         | Ejecuta las pruebas unitarias con Vitest                |
+| `npm run test:watch`   | Ejecuta Vitest en modo observación                      |
 | `npm run format`       | Formatea el código del repositorio con Prettier         |
 | `npm run format:check` | Verifica el formato del código sin modificar archivos   |
 
@@ -51,24 +55,27 @@ npm run dev
 
 ```
 VARQSLandingPage/
-├── public/                     # Archivos estáticos (favicon.svg, logo-horizontal-verde.webp)
+├── .github/workflows/ci.yml    # Pipeline CI (format, lint, test, build)
+├── public/                     # favicon.svg, og-image.png, logo-horizontal-verde.webp
 ├── src/
-│   ├── assets/                 # Imágenes optimizadas en WebP
+│   ├── assets/
+│   │   ├── equipo-varqs.webp   # Fotografía del equipo (Nosotros)
+│   │   └── projects/           # Subcarpetas por proyecto con WebP y miniaturas thumbs/
 │   ├── components/
 │   │   ├── layout/             # IntroScreen, Navbar, Footer
 │   │   ├── sections/           # HeroCarousel, AboutUs, Projects, Services, Contact
-│   │   └── ui/                 # SectionHeading, Icons, FormFields, ProjectGalleryModal, PrivacyModal
-│   ├── data/                   # Datos centralizados (site.js, projects.js, services.js)
-│   ├── hooks/                  # Hooks reutilizables (useMediaQuery, useReducedMotion, useSwipe)
-│   ├── utils/                  # Utilidades (format.js)
+│   │   └── ui/                 # SectionHeading, Icons, FormFields, Reveal, Modals
+│   ├── data/                   # Datos centralizados y pruebas (site.js, projects.js, services.js)
+│   ├── hooks/                  # useMediaQuery, useReducedMotion, useSmoothScroll, useSwipe
+│   ├── utils/                  # format.js, contactValidation.js y sus pruebas
 │   ├── App.jsx                 # Composición principal de la página
-│   ├── index.css               # Configuración de Tailwind CSS v4 y estilos base
+│   ├── index.css               # Configuración de Tailwind CSS v4 y utilidades
 │   └── main.jsx                # Punto de entrada de la aplicación
 ├── .editorconfig               # Reglas de editor compartidas
 ├── .prettierrc                 # Configuración de Prettier
 ├── .prettierignore             # Archivos excluidos del formateo
 ├── eslint.config.js            # Configuración flat de ESLint
-├── index.html                  # Plantilla HTML base con metadatos SEO
+├── index.html                  # Plantilla HTML base con metadatos SEO y Open Graph
 ├── jsconfig.json               # Configuración de IntelliSense para JSX
 ├── package.json                # Dependencias y scripts
 └── vite.config.js              # Configuración de Vite
@@ -78,7 +85,7 @@ VARQSLandingPage/
 
 1. Crear una rama nueva a partir de `main` para cada cambio (por ejemplo `feature/seccion-proyectos`).
 2. Hacer commits con mensajes claros que describan qué se cambió.
-3. Abrir un Pull Request hacia `main` para revisión antes de fusionar.
+3. Abrir un Pull Request hacia `main`; GitHub Actions verificará formato, lint, pruebas y build.
 
 ## Equipo
 

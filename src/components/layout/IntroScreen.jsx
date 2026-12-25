@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BRAND } from '../../data/site'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
 
 export const INTRO_STORAGE_KEY = 'varqs_intro_seen'
 
@@ -93,9 +94,7 @@ function sampleLogoParticles(logo, startX, startY, startW, startH, vw) {
   }
 
   // Agrupar por color para reducir cambios de ctx.fillStyle en cada frame
-  particles.sort((a, b) =>
-    a.color < b.color ? -1 : a.color > b.color ? 1 : 0,
-  )
+  particles.sort((a, b) => (a.color < b.color ? -1 : a.color > b.color ? 1 : 0))
 
   return {
     particles,
@@ -109,35 +108,47 @@ export default function IntroScreen({ onFinish }) {
   const canvasRef = useRef(null)
   const rafRef = useRef(0)
   const startedRef = useRef(false)
+  const reduceMotion = useReducedMotion()
   const [phase, setPhase] = useState('loading')
 
+  // Guarda defensiva si IntroScreen se reutiliza fuera de App o cambia la preferencia en vivo
+  useEffect(() => {
+    if (!reduceMotion) return undefined
+    cancelAnimationFrame(rafRef.current)
+    markIntroSeen()
+    const id = setTimeout(onFinish, 0)
+    return () => clearTimeout(id)
+  }, [reduceMotion, onFinish])
+
   const startAnimation = useCallback(() => {
+    if (reduceMotion) return
     const logo = logoRef.current
     if (!logo || startedRef.current) return
     const rect = logo.getBoundingClientRect()
     if (rect.width === 0) return
     startedRef.current = true
     setPhase('play')
-  }, [])
+  }, [reduceMotion])
 
   // Si la imagen ya estaba en caché al montar, iniciar en el siguiente frame
   useEffect(() => {
+    if (reduceMotion) return undefined
     const logo = logoRef.current
     if (!logo?.complete || logo.naturalWidth === 0) return undefined
     const raf = requestAnimationFrame(startAnimation)
     return () => cancelAnimationFrame(raf)
-  }, [startAnimation])
+  }, [reduceMotion, startAnimation])
 
   // Tiempo límite de espera si el logo tarda demasiado en cargar
   useEffect(() => {
-    if (phase !== 'loading') return undefined
+    if (reduceMotion || phase !== 'loading') return undefined
     const id = setTimeout(() => setPhase('fade'), FALLBACK_MS)
     return () => clearTimeout(id)
-  }, [phase])
+  }, [reduceMotion, phase])
 
   // Secuencia completa en un único canvas: partículas -> logo nítido -> desplazamiento al Navbar
   useEffect(() => {
-    if (phase !== 'play') return undefined
+    if (reduceMotion || phase !== 'play') return undefined
     const canvas = canvasRef.current
     const logo = logoRef.current
     if (!canvas || !logo) {
@@ -184,12 +195,6 @@ export default function IntroScreen({ onFinish }) {
       return () => clearTimeout(id)
     }
 
-    const handleResize = () => {
-      const next = computeMetrics()
-      if (next) metrics = next
-    }
-    window.addEventListener('resize', handleResize)
-
     let sampled
     try {
       sampled = sampleLogoParticles(
@@ -204,11 +209,35 @@ export default function IntroScreen({ onFinish }) {
       sampled = null
     }
 
-    const hasParticles = Boolean(sampled && sampled.particles.length > 0)
+    let hasParticles = Boolean(sampled && sampled.particles.length > 0)
     const assembleDuration = hasParticles ? ASSEMBLE_MS : 0
     const holdEnd = assembleDuration + HOLD_MS
     const totalDuration = holdEnd + MOVE_MS
     const startTime = performance.now()
+
+    const handleResize = () => {
+      const next = computeMetrics()
+      if (!next) return
+      metrics = next
+      if (hasParticles && performance.now() - startTime < assembleDuration) {
+        try {
+          const resampled = sampleLogoParticles(
+            logo,
+            next.startX,
+            next.startY,
+            next.startW,
+            next.startH,
+            next.vw,
+          )
+          if (resampled && resampled.particles.length > 0) {
+            sampled = resampled
+          }
+        } catch {
+          hasParticles = false
+        }
+      }
+    }
+    window.addEventListener('resize', handleResize)
 
     const drawCurtain = (vw, height) => {
       ctx.fillStyle = NAVY
@@ -286,7 +315,7 @@ export default function IntroScreen({ onFinish }) {
       cancelAnimationFrame(rafRef.current)
       window.removeEventListener('resize', handleResize)
     }
-  }, [phase])
+  }, [reduceMotion, phase])
 
   // Desvanecimiento final y limpieza en sessionStorage
   useEffect(() => {
@@ -295,6 +324,8 @@ export default function IntroScreen({ onFinish }) {
     const id = setTimeout(onFinish, FADE_MS)
     return () => clearTimeout(id)
   }, [phase, onFinish])
+
+  if (reduceMotion) return null
 
   const handleSkip = () => {
     cancelAnimationFrame(rafRef.current)

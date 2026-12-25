@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { ArrowIcon, CloseIcon } from './Icons'
 
 const modalArrowClasses =
@@ -11,7 +11,10 @@ export default function ProjectGalleryModal({
   onClose,
 }) {
   const dialogRef = useRef(null)
-  const gallery = project ? (project.gallery ?? [project.image]) : []
+  const gallery = useMemo(
+    () => (project ? (project.gallery ?? [project.image]) : []),
+    [project],
+  )
 
   useEffect(() => {
     if (!project) return undefined
@@ -169,7 +172,7 @@ export default function ProjectGalleryModal({
                     }`}
                   >
                     <img
-                      src={item.src}
+                      src={item.thumb ?? item.src}
                       width={item.width}
                       height={item.height}
                       alt=""
