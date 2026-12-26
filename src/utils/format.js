@@ -12,6 +12,8 @@ export function buildWhatsAppUrl(phoneNumber, data) {
     `Ubicación del terreno: ${data.location}`,
     '',
     `Sobre el proyecto: ${data.message}`,
+    '',
+    'Consentimiento de privacidad: Aceptado',
   ].join('\n')
 
   return `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`

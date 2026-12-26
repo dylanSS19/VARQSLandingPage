@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { ArrowIcon, CloseIcon } from './Icons'
 
 const modalArrowClasses =
@@ -11,7 +11,10 @@ export default function ProjectGalleryModal({
   onClose,
 }) {
   const dialogRef = useRef(null)
-  const gallery = project ? (project.gallery ?? [project.image]) : []
+  const gallery = useMemo(
+    () => (project ? (project.gallery ?? [project.image]) : []),
+    [project],
+  )
 
   useEffect(() => {
     if (!project) return undefined
@@ -25,6 +28,18 @@ export default function ProjectGalleryModal({
       if (dialog?.open) dialog.close()
     }
   }, [project])
+
+  // Precargar foto siguiente y anterior para navegación instantánea
+  useEffect(() => {
+    if (!project || gallery.length <= 1) return
+    const nextSrc = gallery[(photo + 1) % gallery.length]?.src
+    const prevSrc = gallery[(photo - 1 + gallery.length) % gallery.length]?.src
+    ;[nextSrc, prevSrc].forEach((src) => {
+      if (!src) return
+      const img = new Image()
+      img.src = src
+    })
+  }, [project, photo, gallery])
 
   const closeGallery = () => dialogRef.current?.close()
 
@@ -112,6 +127,7 @@ export default function ProjectGalleryModal({
               height={currentItem.height}
               alt={`${project.title}, foto ${photo + 1} de ${gallery.length}: ${currentItem.alt}`}
               decoding="async"
+              fetchPriority="high"
               className="max-h-full max-w-full object-contain"
             />
 
@@ -156,12 +172,13 @@ export default function ProjectGalleryModal({
                     }`}
                   >
                     <img
-                      src={item.src}
+                      src={item.thumb ?? item.src}
                       width={item.width}
                       height={item.height}
                       alt=""
                       loading="lazy"
                       decoding="async"
+                      fetchPriority="low"
                       className="h-14 w-20 object-cover sm:h-16 sm:w-24"
                     />
                   </button>
