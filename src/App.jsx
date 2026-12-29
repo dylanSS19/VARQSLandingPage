@@ -41,10 +41,10 @@ function App() {
         className="relative z-10 bg-white shadow-[0_24px_60px_-12px_rgba(23,35,45,0.45)]"
       >
         <HeroCarousel />
+        <Contact />
         <AboutUs />
         <Projects />
         <Services />
-        <Contact />
       </main>
       <Footer />
     </>

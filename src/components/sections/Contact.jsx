@@ -1,48 +1,33 @@
-import { useState } from 'react'
-import {
-  BUDGET_RANGES,
-  CONTACT_HIGHLIGHTS,
-  PROJECT_TYPES,
-} from '../../data/services'
-import { CONTACT } from '../../data/site'
-import { validateContactData } from '../../utils/contactValidation'
-import { buildWhatsAppUrl } from '../../utils/format'
-import { Field, SelectField, fieldClasses } from '../ui/FormFields'
+import { useEffect, useState } from 'react'
+import { CONTACT_HIGHLIGHTS } from '../../data/services'
+import { ClockIcon, LockIcon } from '../ui/Icons'
 import PrivacyModal from '../ui/PrivacyModal'
 import Reveal from '../ui/Reveal'
 import SectionHeading from '../ui/SectionHeading'
 
+const SURVEY_ID = 'HNPKiUisWEI0kfJyYnVV'
+const SURVEY_SRC = `https://api.leadconnectorhq.com/widget/survey/${SURVEY_ID}`
+const EMBED_SCRIPT_SRC = 'https://link.msgsndr.com/js/form_embed.js'
+
 export default function Contact() {
-  const [submittedUrl, setSubmittedUrl] = useState('')
-  const [errors, setErrors] = useState({})
   const [privacyOpen, setPrivacyOpen] = useState(false)
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    const form = event.currentTarget
-    const rawData = Object.fromEntries(new FormData(form))
-    const { cleaned, errors: nextErrors } = validateContactData(rawData)
-
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors)
-      setSubmittedUrl('')
+  useEffect(() => {
+    if (document.querySelector(`script[src="${EMBED_SCRIPT_SRC}"]`)) {
       return
     }
-
-    setErrors({})
-    const whatsappUrl = buildWhatsAppUrl(CONTACT.whatsappNumber, cleaned)
-    setSubmittedUrl(whatsappUrl)
-
-    window.open(whatsappUrl, '_blank', 'noopener,noreferrer')
-    form.reset()
-  }
+    const script = document.createElement('script')
+    script.src = EMBED_SCRIPT_SRC
+    script.async = true
+    document.body.appendChild(script)
+  }, [])
 
   return (
     <section
       id="contacto"
       className="scroll-mt-20 bg-neutral-100 py-16 lg:py-24"
     >
-      <div className="varqs-container grid gap-12 lg:grid-cols-[5fr_7fr] lg:gap-16 xl:gap-20 2xl:gap-24">
+      <div className="varqs-container grid gap-12 lg:grid-cols-[1fr_minmax(0,540px)] lg:items-start lg:gap-16 xl:gap-20 2xl:gap-24">
         <div>
           <Reveal>
             <p className="mb-5 text-xs font-semibold uppercase tracking-widest text-varqs-navy">
@@ -71,201 +56,48 @@ export default function Contact() {
               </Reveal>
             ))}
           </ul>
-
-          <Reveal delay={340}>
-            <div className="mt-8 border-t border-varqs-navy/15 pt-6">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-varqs-navy">
-                Canales directos
-              </p>
-              <ul className="grid gap-2 text-sm text-varqs-navy">
-                <li>
-                  <a
-                    href={`mailto:${CONTACT.email}`}
-                    className="font-semibold underline decoration-varqs-mint decoration-2 underline-offset-4 transition-colors hover:text-varqs-red focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-varqs-mint"
-                  >
-                    {CONTACT.email}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={`tel:+${CONTACT.whatsappNumber}`}
-                    className="font-semibold underline decoration-varqs-mint decoration-2 underline-offset-4 transition-colors hover:text-varqs-red focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-varqs-mint"
-                  >
-                    {CONTACT.whatsapp}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={CONTACT.instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold underline decoration-varqs-mint decoration-2 underline-offset-4 transition-colors hover:text-varqs-red focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-varqs-mint"
-                  >
-                    Instagram {CONTACT.instagram}
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </Reveal>
         </div>
 
-        <Reveal delay={160}>
-          <form onSubmit={handleSubmit} className="grid gap-5 sm:grid-cols-2">
-            <Field id="name" label="Nombre completo" error={errors.name}>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                required
-                autoComplete="name"
-                placeholder="Tu nombre y apellidos"
-                className={fieldClasses}
+        <Reveal delay={160} className="self-start">
+          <div className="mx-auto w-full max-w-[540px] rounded-[22px] bg-white px-6 pb-5 pt-7 text-varqs-navy shadow-[0_30px_60px_-30px_rgba(23,35,45,0.35)] sm:px-7 sm:pt-8">
+            <h3 className="text-2xl font-bold leading-tight text-varqs-navy sm:text-[1.65rem]">
+              Cuentanos tu proyecto y agendemos una reunión
+            </h3>
+            <p className="mt-2.5 text-sm leading-6 text-[#5a6670]">
+              Si buscas un equipo que te de claridad y te acompañe con seguridad
+              en todo el proceso, completa el formulario y conversemos sobre tus
+              ideas.
+            </p>
+
+            <div className="mx-auto mt-5 min-h-[480px] w-full max-w-[480px]">
+              <iframe
+                src={SURVEY_SRC}
+                id={SURVEY_ID}
+                title="Cuentanos tu proyecto y agendemos una reunión"
+                scrolling="yes"
+                className="block min-h-[480px] w-full border-0"
               />
-            </Field>
+            </div>
 
-            <Field id="email" label="Correo electrónico" error={errors.email}>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="nombre@correo.com"
-                className={fieldClasses}
-              />
-            </Field>
-
-            <Field id="phone" label="Teléfono / WhatsApp" error={errors.phone}>
-              <input
-                id="phone"
-                name="phone"
-                type="tel"
-                required
-                autoComplete="tel"
-                placeholder="+506 8888 8888"
-                className={fieldClasses}
-              />
-            </Field>
-
-            <SelectField
-              id="projectType"
-              name="projectType"
-              label="Tipo de proyecto"
-              placeholder="Selecciona una opción"
-              options={PROJECT_TYPES}
-              error={errors.projectType}
-            />
-
-            <SelectField
-              id="budget"
-              name="budget"
-              label="Inversión estimada (USD)"
-              hint="Inversión total prevista. El diseño se cotiza aparte."
-              placeholder="Selecciona un rango"
-              options={BUDGET_RANGES}
-              error={errors.budget}
-              className="sm:col-span-2"
-            />
-
-            <Field
-              id="location"
-              label="Ubicación del terreno"
-              error={errors.location}
-              className="sm:col-span-2"
-            >
-              <input
-                id="location"
-                name="location"
-                type="text"
-                required
-                placeholder="Provincia, cantón y referencia del sitio"
-                className={fieldClasses}
-              />
-            </Field>
-
-            <Field
-              id="message"
-              label="Cuéntanos sobre tu proyecto"
-              error={errors.message}
-              className="sm:col-span-2"
-            >
-              <textarea
-                id="message"
-                name="message"
-                required
-                rows={6}
-                placeholder="¿Qué imaginas para este espacio?"
-                className={`${fieldClasses} resize-y`}
-              />
-            </Field>
-
-            <label className="flex items-start gap-3 text-xs leading-5 text-varqs-navy/85 sm:col-span-2">
-              <input
-                type="checkbox"
-                name="consent"
-                required
-                className="mt-0.5 size-4 shrink-0 accent-varqs-navy"
-              />
-              <span>
-                Acepto que VARQS Studio me contacte sobre mi consulta de diseño
-                y he leído la{' '}
+            <div className="mt-4 space-y-2.5 border-t border-varqs-navy/10 pt-4 text-xs text-[#5a6670] sm:text-sm">
+              <div className="flex items-center gap-2.5">
+                <LockIcon className="size-4 shrink-0 text-[#1e5b48]" />
                 <button
                   type="button"
                   onClick={() => setPrivacyOpen(true)}
-                  className="font-semibold text-varqs-navy underline decoration-varqs-mint decoration-2 underline-offset-4 transition-colors hover:text-varqs-red focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-varqs-mint"
+                  className="text-left underline-offset-4 transition-colors hover:text-varqs-navy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-varqs-mint"
                 >
-                  política de privacidad
+                  Tus datos son confidenciales
                 </button>
-                .
-              </span>
-            </label>
-
-            <div className="sm:col-span-2">
-              <button
-                type="submit"
-                className="group inline-flex items-center gap-3 bg-varqs-red px-7 py-3.5 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-varqs-mint"
-              >
-                Solicitar una consulta
-                <span
-                  aria-hidden="true"
-                  className="transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none"
-                >
-                  →
+              </div>
+              <div className="flex items-center gap-2.5">
+                <ClockIcon className="size-4 shrink-0 text-[#1e5b48]" />
+                <span>
+                  Uno de nuestros arquitectos te contacta en las próximas horas
                 </span>
-              </button>
-
-              {submittedUrl && (
-                <p
-                  role="status"
-                  className="mt-4 text-xs leading-5 font-semibold text-varqs-navy"
-                >
-                  Preparamos tu mensaje en WhatsApp. Si la ventana no se abrió
-                  automáticamente,{' '}
-                  <a
-                    href={submittedUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline decoration-varqs-mint decoration-2 underline-offset-4 hover:text-varqs-red"
-                  >
-                    abrir WhatsApp manualmente
-                  </a>{' '}
-                  o escríbenos a{' '}
-                  <a
-                    href={`mailto:${CONTACT.email}`}
-                    className="underline decoration-varqs-mint decoration-2 underline-offset-4 hover:text-varqs-red"
-                  >
-                    {CONTACT.email}
-                  </a>
-                  .
-                </p>
-              )}
-
-              <p className="mt-4 text-xs text-varqs-navy/75">
-                * Campos obligatorios. Tu información se usa solo para atender
-                esta solicitud.
-              </p>
+              </div>
             </div>
-          </form>
+          </div>
         </Reveal>
       </div>
 

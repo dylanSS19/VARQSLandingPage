@@ -5,8 +5,8 @@ import SectionHeading from '../ui/SectionHeading'
 export default function AboutUs() {
   return (
     <section id="nosotros" className="scroll-mt-20 bg-white py-16 lg:py-24">
-      <div className="varqs-container grid items-center gap-10 md:grid-cols-2 md:gap-12 lg:gap-16 xl:gap-20 2xl:gap-28">
-        <Reveal variant="scale">
+      <div className="varqs-container grid items-center gap-10 md:grid-cols-2 md:items-stretch md:gap-12 lg:gap-16 xl:gap-20 2xl:gap-28">
+        <Reveal variant="scale" className="md:relative md:h-full">
           <img
             src={ABOUT_IMAGE.src}
             width={ABOUT_IMAGE.width}
@@ -14,7 +14,7 @@ export default function AboutUs() {
             alt={ABOUT_IMAGE.alt}
             loading="lazy"
             decoding="async"
-            className="aspect-[4/5] w-full rounded-sm object-cover object-[50%_75%] sm:aspect-square md:aspect-[4/4.4] xl:aspect-[4/3.6] xl:max-h-[76svh]"
+            className="aspect-[4/5] w-full rounded-sm object-cover object-[50%_75%] sm:aspect-square md:absolute md:inset-0 md:aspect-auto md:h-full md:w-full"
           />
         </Reveal>
 

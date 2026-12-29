@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { BRAND, NAV_LINKS, SOCIAL_LINKS } from '../../data/site'
+import { BRAND, CONTACT, NAV_LINKS, SOCIAL_LINKS } from '../../data/site'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 
 function FooterNavLink({ href, children }) {
@@ -156,6 +156,24 @@ export default function Footer() {
               <br />
               ARQUITECTURA
             </p>
+            <ul className="mt-6 grid gap-2 text-sm text-white/90">
+              <li>
+                <a
+                  href={`mailto:${CONTACT.email}`}
+                  className="transition-colors hover:text-varqs-mint focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-varqs-mint"
+                >
+                  {CONTACT.email}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`tel:+${CONTACT.whatsappNumber}`}
+                  className="transition-colors hover:text-varqs-mint focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-varqs-mint"
+                >
+                  {CONTACT.whatsapp}
+                </a>
+              </li>
+            </ul>
           </div>
 
           <FooterColumn title="Explora el estudio">
